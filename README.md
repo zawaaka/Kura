@@ -1,6 +1,6 @@
 #Kura быстрый анализатор дисков и безопасный очиститель для Windows с вложенной картой пространства, поиском дубликатов и встроенным ИИ-инспектором папок.
 
-![Главный экран Kura](<img width="1210" height="785" alt="image" src="https://github.com/user-attachments/assets/9f902f64-6cb8-4770-80f5-ec089e1f4f0d" />)
+![Главный экран Kura]<img width="1210" height="785" alt="Главный экран Kura" src="https://github.com/user-attachments/assets/9f902f64-6cb8-4770-80f5-ec089e1f4f0d" />
 
 ## Возможности
 
@@ -15,7 +15,8 @@
 
 | ИИ-инспектор папок | Поиск дубликатов |
 | :---: | :---: |
-| ![ИИ-инспектор](<img width="356" height="601" alt="image" src="https://github.com/user-attachments/assets/8185a068-5be7-466d-a1b2-61822112d9fe" />) | ![Дубликаты](<img width="957" height="545" alt="image" src="https://github.com/user-attachments/assets/3fd21427-2c3a-4d34-bc29-93f4440e2a37" />) |
+| <img width="356" height="601" alt="ИИ-инспектор" src="https://github.com/user-attachments/assets/8185a068-5be7-466d-a1b2-61822112d9fe" /> | <img width="957" height="545" alt="Дубликаты" src="https://github.com/user-attachments/assets/3fd21427-2c3a-4d34-bc29-93f4440e2a37" /> |
+
 
 ## Установка и запуск
 
