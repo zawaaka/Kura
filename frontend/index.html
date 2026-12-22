@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Kura</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{bg:'#0e0e11',card:'#151519',line:'#23232a',mute:'#8e8e98',pink:'#f3a6c8',ink:'#121215',mint:'#7ee0b6',peach:'#f5c27a'}}}}
+</script>
+<style type="text/tailwindcss">
+body{font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.card{@apply bg-card border border-line rounded-xl}
+.btn{@apply rounded-lg border border-line px-3 py-1.5 text-sm font-semibold hover:border-zinc-500 focus-visible:outline focus-visible:outline-zinc-300 disabled:opacity-40 disabled:cursor-not-allowed}
+.main{@apply bg-zinc-200 text-ink border-zinc-200}
+.scan{@apply bg-pink text-ink border-pink}
+.field{@apply mt-1 w-full min-w-0 bg-bg border border-line rounded-lg px-3 py-2 text-zinc-100}
+.row{@apply flex w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left hover:bg-line/50}
+.row.sel{@apply bg-line}
+.nav{@apply flex w-full flex-col items-center gap-1 rounded-2xl py-2.5 text-[11px] leading-tight text-mute hover:text-white focus-visible:outline focus-visible:outline-zinc-300}
+.nav.on{@apply bg-[#1c1c24] text-white}
+.nav.on svg{color:#f3a6c8}
+.nav.nav-sm{@apply py-2 text-[10px]}
+.donate-btn{background:linear-gradient(135deg,#f3a6c8 0%,#f59e7b 100%);box-shadow:0 0 18px rgba(243,166,200,.35)}
+#mapBox .sel{outline:2px solid #fff;outline-offset:-2px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#2a2a33;border-radius:9px}
+::-webkit-scrollbar-thumb:hover{background:#3f3f4a}
+::-webkit-scrollbar-button{display:none}
+button,a[href],[data-drive],[data-row],#mapBox [data-path]{transition:transform .12s cubic-bezier(.2,0,0,1),background-color .15s ease,border-color .15s ease,opacity .15s ease}
+button:active:not(:disabled),a[href]:active,[data-drive]:active,[data-row]:active,#mapBox [data-path]:active{transform:scale(.96)}
+#scanBar{max-height:80px;overflow:hidden;transition:all .25s ease}
+#scanBar.collapsed{max-height:0;padding-top:0;padding-bottom:0;margin-bottom:-.75rem;border-width:0;opacity:0;visibility:hidden}
+#scanFill{position:relative;overflow:hidden;transition:width .35s cubic-bezier(.22,1,.36,1)}
+#scanFill::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);animation:shimmer 1.2s linear infinite}
+@keyframes shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}}
+@keyframes pop{from{opacity:0;transform:scale(.97)}}
+#combine,#dups,#settings,.fade{animation:fadeIn 180ms ease-out}
+#ai>div,#donate>div{animation:pop 180ms ease-out}
+#aiBody:not(:empty),#inspector .ai-box{background:#1a1a20;border:1px solid #2a2a33;border-radius:.5rem;padding:.75rem;color:#e4e4e7}
+#aiBody p,#inspector .ai-box *{color:#e4e4e7}
+button.btn-quiet{@apply bg-transparent text-zinc-300 border-line hover:bg-line hover:text-white}
+button.btn-danger:hover:not(:disabled){@apply border-red-500/50 bg-red-500/10 text-red-300}
+.duprow{@apply border border-transparent}
+.duprow:has(input:checked){@apply bg-red-500/10 border-red-500/20}
+.filter{@apply rounded-lg px-3 py-1.5 text-sm text-mute hover:text-white}
+.filter.on{@apply bg-line text-white}
+@media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="bg-bg text-zinc-100 h-screen flex overflow-hidden">
+<aside class="w-[76px] shrink-0 border-r border-[#23232a] flex flex-col items-center py-3 px-2">
+  <div class="w-11 h-11 shrink-0 grid place-items-center rounded-2xl bg-[#f3a6c8] text-[#121215] text-xl font-extrabold mb-4" title="Kura">K</div>
+  <div id="nav" class="w-full space-y-1"></div>
+  <button class="mt-auto w-[58px] h-[58px] shrink-0 rounded-2xl donate-btn flex flex-col items-center justify-center gap-1 text-white focus-visible:outline focus-visible:outline-white" data-donate="open" aria-haspopup="dialog">
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 13.5S2 10 2 5.8C2 2.5 6.5 1.5 8 4.5c1.5-3 6-2 6 1.3C14 10 8 13.5 8 13.5z"/></svg>
+    <span class="text-[11px] leading-none font-semibold">Донат</span>
+  </button>
+  <button class="nav nav-sm mt-2" data-tab="Настройки"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" class="shrink-0" aria-hidden="true"><path d="M2 4h12M2 12h12M10 2v4M6 10v4"/></svg>Настройки</button>
+</aside>
+
+<main class="flex-1 min-w-0 flex flex-col gap-3 p-4 h-screen">
+  <header class="flex items-center gap-3">
+    <h1 id="title" class="text-xl font-bold">Kura</h1>
+    <p id="sub" class="text-mute text-xs">Читаю диски…</p>
+    <p id="note" class="text-mute text-xs flex-1 text-right"></p>
+    <button id="updateBadge" class="btn scan hidden"></button>
+    <button class="btn" data-act="refresh">Обновить</button>
+  </header>
+
+  <section id="combine" class="flex-1 min-h-0 flex flex-col gap-3">
+    <div id="drives" class="flex gap-3 h-[110px] shrink-0 overflow-x-auto"></div>
+    <div id="scanBar" class="card shrink-0 px-3 py-2 flex items-center gap-3 collapsed">
+      <span id="progress" class="text-sm w-72 truncate" aria-live="polite"></span>
+      <div class="flex-1 h-1.5 rounded bg-line overflow-hidden"><div id="scanFill" class="h-full bg-zinc-200" style="width:0"></div></div>
+      <span id="scanPct" class="text-sm w-12 text-right"></span>
+      <button class="btn" data-act="cancel">Отмена</button>
+    </div>
+    <div class="flex-1 min-h-0 grid grid-cols-[minmax(0,68fr)_minmax(0,32fr)] grid-rows-[minmax(0,1fr)] gap-3">
+      <div class="min-h-0 grid grid-rows-2 gap-3">
+        <div class="card min-h-0 flex flex-col p-2">
+          <div class="flex items-center gap-2 p-1">
+            <nav id="crumbs" class="flex-1 flex flex-wrap items-center gap-1 text-sm" aria-label="Путь"></nav>
+            <button id="cleanSafe" class="btn" data-clean-safe>Очистить безопасный кэш</button>
+          </div>
+          <div id="folders" class="flex-1 overflow-y-auto"></div>
+        </div>
+        <div class="card min-h-0 p-1"><div id="mapBox" class="relative w-full h-full overflow-hidden"></div></div>
+      </div>
+      <aside id="inspector" class="card min-h-0 overflow-y-auto p-4 space-y-4" aria-label="Инспектор"></aside>
+    </div>
+  </section>
+
+  <section id="dups" class="hidden flex-1 min-h-0 overflow-y-auto space-y-3">
+    <div class="card p-4 flex flex-wrap items-center gap-3">
+      <span id="dupDisk" class="font-bold"></span>
+      <label class="text-sm text-mute">Файлы от
+        <select id="dupMin" class="bg-card border border-line rounded-lg p-1 text-zinc-100">
+          <option value="10">10 МБ</option><option value="50">50 МБ</option><option value="100">100 МБ</option><option value="1024">1 ГБ</option>
+        </select></label>
+      <button id="dupStart" class="btn main">Найти дубликаты</button>
+      <button id="dupCancel" class="btn hidden">Отмена</button>
+      <p id="dupProgress" class="w-full text-sm text-mute break-all" aria-live="polite"></p>
+    </div>
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <p id="dupSummary" class="font-bold text-sm"></p>
+      <button id="dupDelete" class="btn main hidden">Удалить отмеченные в Корзину</button>
+    </div>
+    <div class="flex flex-wrap gap-1" role="group" aria-label="Фильтр групп">
+      <button class="filter on" data-filter="all">Все группы</button>
+      <button class="filter" data-filter="safe">Безопасные для удаления</button>
+      <button class="filter" data-filter="program">Компоненты программ</button>
+    </div>
+    <div id="dupList" class="space-y-3"></div>
+  </section>
+
+  <section id="settings" class="hidden flex-1 min-h-0 overflow-y-auto">
+    <div class="max-w-4xl mx-auto grid grid-cols-2 gap-3 items-start">
+      <div class="card p-5 space-y-4">
+        <h2 class="font-bold">ИИ-помощник</h2>
+        <div class="text-sm text-mute"><label for="cfgUrl">Base URL</label><input id="cfgUrl" class="field" spellcheck="false">
+          <div class="flex gap-2 mt-2">
+            <button class="btn" data-preset="https://api.groq.com/openai/v1">Groq</button>
+            <button class="btn" data-preset="https://openrouter.ai/api/v1">OpenRouter</button>
+          </div></div>
+        <div class="text-sm text-mute"><label for="cfgKey">API Key</label>
+          <div class="flex gap-2"><input id="cfgKey" type="password" class="field" autocomplete="off" spellcheck="false">
+            <button id="cfgShow" class="btn mt-1">Показать</button></div></div>
+        <label class="block text-sm text-mute">Model<input id="cfgModel" class="field" spellcheck="false"></label>
+        <button id="cfgSave" class="btn main">Сохранить</button>
+        <p class="text-xs text-mute">При ИИ-анализе сервису отправляются путь к папке, размеры и имена крупнейших файлов (не содержимое). Ключ хранится в config.json открытым текстом.</p>
+      </div>
+      <div class="card p-5 space-y-4">
+        <h2 class="font-bold">Система и информация</h2>
+        <button class="btn" data-act="reset-cache">Сбросить кэш сканирования</button>
+        <p class="text-xs text-mute">Очищает данные дисков в памяти окна. Сохранённые на компьютере сканы и файлы не удаляются.</p>
+        <div class="rounded-lg border border-line p-3">
+          <p class="text-sm font-bold">Kura</p>
+          <p class="text-xs text-mute mt-1">Анализ и очистка дисков в Windows. Удаление только в Корзину.</p>
+        </div>
+              <div class="pt-3 border-t border-line flex items-center justify-between gap-2">
+          <span id="updStatus" class="text-xs text-mute">Версия v1.0.0</span>
+          <div class="flex gap-2">
+            <button id="btnCheckUpd" class="btn">Проверить обновления</button>
+            <button id="btnInstallUpd" data-url="" class="btn main hidden">Обновить</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- id overview, map, soon: на случай ссылок из settings.js -->
+<div class="hidden"><i id="overview"></i><i id="map"></i><i id="soon"></i></div>
+
+<div id="menu" class="fixed card p-1 z-20 hidden">
+  <button class="row text-sm" data-menu="reveal">Открыть в Проводнике</button>
+  <button class="row text-sm" data-menu="copy">Скопировать путь</button>
+</div>
+<div id="ai" class="fixed inset-0 z-30 bg-black/60 grid place-items-center p-4 hidden">
+  <div class="card w-full max-w-md max-h-full overflow-y-auto p-5 space-y-3" role="dialog" aria-modal="true" aria-label="Ответ ИИ">
+    <div id="aiBody" class="space-y-3" aria-live="polite"></div>
+    <button id="aiClose" class="btn w-full">Закрыть</button>
+  </div>
+</div>
+<div id="donate" class="fixed inset-0 z-30 bg-black/60 grid place-items-center p-4 hidden">
+  <div class="card w-full max-w-xs max-h-full overflow-y-auto p-5 flex flex-col items-center gap-3 text-center" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
+    <h2 id="donateTitle" class="font-bold">Поддержать автора <span class="text-pink">♥</span></h2>
+    <div class="bg-white rounded-2xl p-3 shrink-0">
+      <img id="donateQr" width="200" height="200" alt="QR-код для перевода через CloudTips" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27132%27%20height%3D%27132%27%20class%3D%27segno%27%3E%3Cg%20transform%3D%27scale%284%29%27%3E%3Cpath%20fill%3D%27%23fff%27%20d%3D%27M0%200h33v33h-33z%27%2F%3E%3Cpath%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m2%200h2m1%200h3m1%200h1m2%200h1m2%200h7m-29%201h1m5%200h1m1%200h5m1%200h2m3%200h1m2%200h1m5%200h1m-29%201h1m1%200h3m1%200h1m2%200h2m1%200h3m1%200h1m1%200h2m2%200h1m1%200h3m1%200h1m-29%201h1m1%200h3m1%200h1m2%200h2m1%200h4m2%200h1m3%200h1m1%200h3m1%200h1m-29%201h1m1%200h3m1%200h1m1%200h1m5%200h1m1%200h1m2%200h2m1%200h1m1%200h3m1%200h1m-29%201h1m5%200h1m2%200h1m1%200h1m1%200h1m1%200h1m1%200h4m1%200h1m5%200h1m-29%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-18%201h4m2%200h2m-19%201h1m1%200h1m1%200h1m1%200h1m2%200h2m3%200h1m1%200h3m5%200h1m2%200h1m-28%201h1m2%200h3m2%200h1m5%200h1m1%200h1m3%200h3m2%200h1m2%200h1m-27%201h2m2%200h1m1%200h4m1%200h1m3%200h1m2%200h1m1%200h1m3%200h3m-29%201h2m6%200h2m1%200h2m4%200h3m2%200h1m1%200h1m2%200h1m-27%201h1m2%200h3m2%200h1m1%200h1m4%200h2m3%200h2m2%200h1m1%200h2m-29%201h1m3%200h2m1%200h2m4%200h1m2%200h3m1%200h4m1%200h1m2%200h1m-28%201h1m1%200h1m2%200h4m1%200h2m1%200h1m1%200h1m1%200h1m2%200h1m1%200h3m1%200h2m-27%201h3m2%200h2m2%200h1m1%200h2m1%200h2m1%200h1m1%200h1m1%200h3m1%200h1m-28%201h1m1%200h1m3%200h2m2%200h3m1%200h1m1%200h8m1%200h1m1%200h2m-28%201h2m6%200h2m3%200h1m1%200h1m3%200h3m2%200h2m1%200h1m-29%201h1m2%200h4m1%200h4m1%200h1m2%200h2m2%200h2m1%200h2m2%200h2m-28%201h2m1%200h1m2%200h3m1%200h1m3%200h6m1%200h2m1%200h1m1%200h1m-28%201h1m4%200h3m1%200h3m4%200h2m2%200h5m-17%201h1m1%200h1m2%200h1m2%200h2m2%200h1m3%200h1m1%200h3m-29%201h7m2%200h1m2%200h1m1%200h1m1%200h1m2%200h2m1%200h1m1%200h2m1%200h2m-29%201h1m5%200h1m2%200h1m1%200h1m1%200h3m1%200h1m2%200h1m3%200h2m2%200h1m-29%201h1m1%200h3m1%200h1m1%200h1m5%200h1m2%200h2m1%200h5m3%200h1m-29%201h1m1%200h3m1%200h1m4%200h1m2%200h1m2%200h3m3%200h2m1%200h3m-29%201h1m1%200h3m1%200h1m1%200h2m1%200h1m2%200h1m1%200h2m1%200h3m1%200h3m2%200h1m-29%201h1m5%200h1m2%200h3m1%200h1m1%200h3m1%200h2m2%200h1m3%200h1m-28%201h7m1%200h5m4%200h6m1%200h2m1%200h2%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" data-src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27132%27%20height%3D%27132%27%20class%3D%27segno%27%3E%3Cg%20transform%3D%27scale%284%29%27%3E%3Cpath%20fill%3D%27%23fff%27%20d%3D%27M0%200h33v33h-33z%27%2F%3E%3Cpath%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m2%200h2m1%200h3m1%200h1m2%200h1m2%200h7m-29%201h1m5%200h1m1%200h5m1%200h2m3%200h1m2%200h1m5%200h1m-29%201h1m1%200h3m1%200h1m2%200h2m1%200h3m1%200h1m1%200h2m2%200h1m1%200h3m1%200h1m-29%201h1m1%200h3m1%200h1m2%200h2m1%200h4m2%200h1m3%200h1m1%200h3m1%200h1m-29%201h1m1%200h3m1%200h1m1%200h1m5%200h1m1%200h1m2%200h2m1%200h1m1%200h3m1%200h1m-29%201h1m5%200h1m2%200h1m1%200h1m1%200h1m1%200h1m1%200h4m1%200h1m5%200h1m-29%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-18%201h4m2%200h2m-19%201h1m1%200h1m1%200h1m1%200h1m2%200h2m3%200h1m1%200h3m5%200h1m2%200h1m-28%201h1m2%200h3m2%200h1m5%200h1m1%200h1m3%200h3m2%200h1m2%200h1m-27%201h2m2%200h1m1%200h4m1%200h1m3%200h1m2%200h1m1%200h1m3%200h3m-29%201h2m6%200h2m1%200h2m4%200h3m2%200h1m1%200h1m2%200h1m-27%201h1m2%200h3m2%200h1m1%200h1m4%200h2m3%200h2m2%200h1m1%200h2m-29%201h1m3%200h2m1%200h2m4%200h1m2%200h3m1%200h4m1%200h1m2%200h1m-28%201h1m1%200h1m2%200h4m1%200h2m1%200h1m1%200h1m1%200h1m2%200h1m1%200h3m1%200h2m-27%201h3m2%200h2m2%200h1m1%200h2m1%200h2m1%200h1m1%200h1m1%200h3m1%200h1m-28%201h1m1%200h1m3%200h2m2%200h3m1%200h1m1%200h8m1%200h1m1%200h2m-28%201h2m6%200h2m3%200h1m1%200h1m3%200h3m2%200h2m1%200h1m-29%201h1m2%200h4m1%200h4m1%200h1m2%200h2m2%200h2m1%200h2m2%200h2m-28%201h2m1%200h1m2%200h3m1%200h1m3%200h6m1%200h2m1%200h1m1%200h1m-28%201h1m4%200h3m1%200h3m4%200h2m2%200h5m-17%201h1m1%200h1m2%200h1m2%200h2m2%200h1m3%200h1m1%200h3m-29%201h7m2%200h1m2%200h1m1%200h1m1%200h1m2%200h2m1%200h1m1%200h2m1%200h2m-29%201h1m5%200h1m2%200h1m1%200h1m1%200h3m1%200h1m2%200h1m3%200h2m2%200h1m-29%201h1m1%200h3m1%200h1m1%200h1m5%200h1m2%200h2m1%200h5m3%200h1m-29%201h1m1%200h3m1%200h1m4%200h1m2%200h1m2%200h3m3%200h2m1%200h3m-29%201h1m1%200h3m1%200h1m1%200h2m1%200h1m2%200h1m1%200h2m1%200h3m1%200h3m2%200h1m-29%201h1m5%200h1m2%200h3m1%200h1m1%200h3m1%200h2m2%200h1m3%200h1m-28%201h7m1%200h5m4%200h6m1%200h2m1%200h2%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+      <p id="donateQrFail" class="hidden w-[200px] h-[200px] place-items-center text-sm text-ink">QR-код не загрузился. Откройте или скопируйте ссылку ниже.</p>
+    </div>
+    <p class="text-sm text-mute">Наведи камеру телефона на QR-код</p>
+    <a class="text-sm text-pink underline break-all" href="https://pay.cloudtips.ru/p/d640dfcb" target="_blank" rel="noopener">https://pay.cloudtips.ru/p/d640dfcb</a>
+    <a class="btn main block w-full" href="https://pay.cloudtips.ru/p/d640dfcb" target="_blank" rel="noopener">Открыть в браузере</a>
+    <button class="btn w-full" data-copy-link="https://pay.cloudtips.ru/p/d640dfcb">Скопировать ссылку</button>
+    <button class="btn w-full" data-donate="close">Закрыть</button>
+    <div id="donateList" class="hidden"></div><!-- оставлен для donate.js -->
+  </div>
+</div>
+<div id="toast" class="fixed bottom-5 right-5 z-40 card px-4 py-3 text-sm hidden"></div>
+
+<script src="js/utils.js"></script>
+<script src="js/overview.js"></script>
+<script src="js/inspector.js"></script>
+<script src="js/treemap.js"></script>
+<script src="js/duplicates.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/donate.js"></script>
+<script src="js/update.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
